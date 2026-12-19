@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberSentinel — Login Anomaly Detection SOC Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-blue" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-purple" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-cyan" aria-hidden="true"></div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="shieldGrad" x1="4" y1="3" x2="36" y2="37" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38bdf8" />
+                <stop offset="0.5" stop-color="#6366f1" />
+                <stop offset="1" stop-color="#a855f7" />
+              </linearGradient>
+            </defs>
+            <path d="M20 3L6 8.6V18.8C6 27.6 11.9 35.1 20 37C28.1 35.1 34 27.6 34 18.8V8.6L20 3Z" fill="url(#shieldGrad)" fill-opacity="0.18" stroke="url(#shieldGrad)" stroke-width="2.2" stroke-linejoin="round" />
+            <circle cx="20" cy="18.5" r="4.5" stroke="#38bdf8" stroke-width="2" />
+            <path d="M20 14V9.5M20 27.5V23M15.5 18.5H11M29 18.5H24.5" stroke="#a5f3fc" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">CyberSentinel</span>
+          <span class="brand-sub">FOR04 · HACKDAY 2.0</span>
+        </div>
+        <button class="sidebar-close" id="sidebarCloseBtn" aria-label="Close navigation">&times;</button>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="events">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke-linecap="round"/></svg>
+          <span>Login Events</span>
+          <span class="nav-badge" id="navEventsBadge">0</span>
+        </button>
+        <button class="nav-item" data-view="evaluation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 15l4-4 3 3 5-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Model Evaluation</span>
+        </button>
+        <button class="nav-item" data-view="upload">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke-linecap="round"/><polyline points="17 8 12 3 7 8" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="3" x2="12" y2="15" stroke-linecap="round"/></svg>
+          <span>Upload Logs</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="sidebar-meta-card">
+        <div class="meta-label">Detection Engine</div>
+        <div class="meta-value">Rule-Based Heuristic</div>
+        <div class="meta-note">Explainable 0–100 scoring · No ML claimed</div>
+      </div>
+
+      <div class="sidebar-status" id="sidebarStatusCard">
+        <div class="status-dot online" id="sidebarStatusDot"></div>
+        <div class="status-info">
+          <div class="status-title" id="sidebarStatusTitle">System Online</div>
+          <div class="status-sub" id="sidebarStatusSub">Connecting to API...</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Header -->
+      <header class="top-header">
+        <div class="header-left">
+          <button class="menu-toggle" id="menuToggleBtn" aria-label="Open navigation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18" stroke-linecap="round"/></svg>
+          </button>
+          <div>
+            <div class="header-eyebrow">Security Operations Center</div>
+            <h1 class="header-title">Login Anomaly Dashboard</h1>
+            <p class="header-desc">Real-time heuristic monitoring for suspicious authentication events, unfamiliar locations, and false-positive evaluation.</p>
+          </div>
+        </div>
+        <div class="header-right">
+          <span class="demo-chip" title="Events generated inside CyberSentinel are synthetic demonstration logs.">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            Synthetic Demo Data
+          </span>
+          <span class="online-pill" id="headerOnlinePill">
+            <span class="pulse-dot" id="headerPulseDot"></span>
+            <span id="headerOnlineText">System Online</span>
+          </span>
+          <button class="btn btn-primary btn-sm" id="headerGenerateBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Generate Demo Logs</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- =================================================================
+           VIEW 1: DASHBOARD
+           ================================================================= -->
+      <section class="view active" id="view-dashboard" aria-label="Dashboard Overview">
+        <!-- Hero Banner -->
+        <div class="hero-card glass-panel">
+          <div class="hero-copy">
+            <div class="hero-pill">
+              <span class="hero-pill-dot"></span>
+              FOR04 · Cybercrime Log Anomaly Detector
+            </div>
+            <h2 class="hero-headline">Detect unusual activity. Protect digital identities.</h2>
+            <p class="hero-sub">
+              Analyze authentication logs with explainable 0–100 risk scoring. Surface brute-force bursts,
+              unfamiliar devices, rapid location changes, and suspicious IPs — then verify precision and
+              false-positive rates against ground-truth labels.
+            </p>
+            <div class="hero-actions">
+              <button class="btn btn-primary" id="heroGenerateBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <span>Generate Demo Logs</span>
+              </button>
+              <button class="btn btn-secondary" id="heroUploadBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload CSV</span>
+              </button>
+              <button class="btn btn-ghost" id="heroEvalBtn">
+                <span>View Evaluation →</span>
+              </button>
+            </div>
+            <div class="hero-quick-stats">
+              <div class="mini-stat">
+                <span class="mini-stat-label">Anomaly Threshold</span>
+                <span class="mini-stat-val mono" id="heroThresholdVal">≥ 40 / 100</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">Avg Risk Score</span>
+                <span class="mini-stat-val mono" id="heroAvgRiskVal">—</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-label">Unlabeled Events</span>
+                <span class="mini-stat-val mono" id="heroUnlabeledVal">—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Animated Cybersecurity Shield & Network Visual -->
+          <div class="hero-visual" aria-hidden="true">
+            <svg class="cyber-svg" viewBox="0 0 360 280" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45" />
+                  <stop offset="55%" stop-color="#6366f1" stop-opacity="0.16" />
+                  <stop offset="100%" stop-color="#050a18" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="heroShieldStroke" x1="130" y1="60" x2="230" y2="215" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#22d3ee" />
+                  <stop offset="0.5" stop-color="#60a5fa" />
+                  <stop offset="1" stop-color="#a855f7" />
+                </linearGradient>
+                <linearGradient id="heroShieldFill" x1="180" y1="65" x2="180" y2="210" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#1e3a8a" stop-opacity="0.65" />
+                  <stop offset="1" stop-color="#312e81" stop-opacity="0.35" />
+                </linearGradient>
+                <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+                  <feGaussianBlur stdDeviation="5" result="blur" />
+                  <feMerge>
+                    <feMergeNode in="blur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <!-- Ambient Radial Glow -->
+              <circle cx="180" cy="140" r="120" fill="url(#coreGlow)" />
+
+              <!-- Concentric Radar Rings -->
+              <circle cx="180" cy="140" r="108" stroke="rgba(56,189,248,0.16)" stroke-width="1" stroke-dasharray="6 8" class="spin-slow" />
+              <circle cx="180" cy="140" r="84" stroke="rgba(139,92,246,0.22)" stroke-width="1.2" stroke-dasharray="4 6" class="spin-reverse" />
+              <circle cx="180" cy="140" r="62" stroke="rgba(20,184,166,0.2)" stroke-width="1" />
+
+              <!-- Network Connection Lines -->
+              <path d="M58 68 L138 112" stroke="rgba(56,189,248,0.45)" stroke-width="1.5" class="dash-flow" />
+              <path d="M302 64 L222 110" stroke="rgba(168,85,247,0.45)" stroke-width="1.5" class="dash-flow" />
+              <path d="M46 196 L132 162" stroke="rgba(20,184,166,0.45)" stroke-width="1.5" class="dash-flow" />
+              <path d="M312 204 L228 164" stroke="rgba(249,115,22,0.5)" stroke-width="1.5" class="dash-flow" />
+              <path d="M180 28 L180 68" stroke="rgba(96,165,250,0.5)" stroke-width="1.5" class="dash-flow" />
+              <path d="M180 214 L180 254" stroke="rgba(56,189,248,0.4)" stroke-width="1.5" class="dash-flow" />
+
+              <!-- Outer Network Nodes -->
+              <g class="node-pulse">
+                <circle cx="58" cy="68" r="10" fill="rgba(14,165,233,0.18)" stroke="#38bdf8" stroke-width="1.5" />
+                <circle cx="58" cy="68" r="3.5" fill="#7dd3fc" />
+              </g>
+              <g class="node-pulse delay-1">
+                <circle cx="302" cy="64" r="10" fill="rgba(168,85,247,0.18)" stroke="#a855f7" stroke-width="1.5" />
+                <circle cx="302" cy="64" r="3.5" fill="#d8b4fe" />
+              </g>
+              <g class="node-pulse delay-2">
+                <circle cx="46" cy="196" r="9" fill="rgba(20,184,166,0.18)" stroke="#14b8a6" stroke-width="1.5" />
+                <circle cx="46" cy="196" r="3" fill="#5eead4" />
+              </g>
+              <g class="node-pulse delay-3">
+                <circle cx="312" cy="204" r="11" fill="rgba(239,68,68,0.2)" stroke="#f97316" stroke-width="1.6" />
+                <circle cx="312" cy="204" r="3.8" fill="#fb923c" />
+              </g>
+              <circle cx="180" cy="28" r="5" fill="#60a5fa" />
+              <circle cx="180" cy="254" r="4.5" fill="#22d3ee" />
+
+              <!-- Central Glowing Shield -->
+              <g filter="url(#softGlow)" class="shield-float">
+                <path d="M180 68 L126 90 V137 C126 172 149 201 180 212 C211 201 234 172 234 137 V90 L180 68 Z" fill="url(#heroShieldFill)" stroke="url(#heroShieldStroke)" stroke-width="2.5" stroke-linejoin="round" />
+                <path d="M180 82 L139 98.5 V136 C139 164 156 187.5 180 197 C204 187.5 221 164 221 136 V98.5 L180 82 Z" stroke="rgba(165,243,252,0.32)" stroke-width="1.2" />
+                <!-- Inner Lock / Check Pulse -->
+                <circle cx="180" cy="138" r="21" stroke="#38bdf8" stroke-width="2" fill="rgba(6,182,212,0.12)" />
+                <path d="M171 138.5 L177.5 145 L191 131" stroke="#67e8f9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+              </g>
+            </svg>
+
+            <div class="floating-badge fb-top">
+              <span class="fb-dot cyan"></span>
+              <span>Rule Engine Active</span>
+            </div>
+            <div class="floating-badge fb-bottom">
+              <span class="fb-dot orange"></span>
+              <span id="heroAlertBadge">Live Threat Scoring</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Live Statistics Cards -->
+        <div class="kpi-grid">
+          <article class="kpi-card glass-panel accent-blue">
+            <div class="kpi-top">
+              <span class="kpi-label">Total Login Events</span>
+              <div class="kpi-icon blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+            </div>
+            <div class="kpi-value" id="kpiTotalEvents">—</div>
+            <div class="kpi-sub" id="kpiTotalSub">Loaded from SQLite backend</div>
+          </article>
+
+          <article class="kpi-card glass-panel accent-purple">
+            <div class="kpi-top">
+              <span class="kpi-label">Detected Anomalies</span>
+              <div class="kpi-icon purple">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </div>
+            </div>
+            <div class="kpi-value" id="kpiAnomalies">—</div>
+            <div class="kpi-sub" id="kpiAnomaliesSub">Risk score ≥ 40</div>
+          </article>
+
+          <article class="kpi-card glass-panel accent-red">
+            <div class="kpi-top">
+              <span class="kpi-label">Critical Events</span>
+              <div class="kpi-icon red">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              </div>
+            </div>
+            <div class="kpi-value" id="kpiCritical">—</div>
+            <div class="kpi-sub" id="kpiCriticalSub">Risk score 75–100</div>
+          </article>
+
+          <article class="kpi-card glass-panel accent-cyan">
+            <div class="kpi-top">
+              <span class="kpi-label">Unique Users</span>
+              <div class="kpi-icon cyan">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
+            </div>
+            <div class="kpi-value" id="kpiUniqueUsers">—</div>
+            <div class="kpi-sub" id="kpiUsersSub">Monitored accounts</div>
+          </article>
+        </div>
+
+        <!-- Primary Charts Row -->
+        <div class="charts-grid-2">
+          <div class="chart-card glass-panel">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Login Activity Timeline</h3>
+                <p class="card-subtitle">Total events, detected anomalies, and failed attempts over time</p>
+              </div>
+              <span class="pill-subtle">Live API Data</span>
+            </div>
+            <div class="chart-wrap tall">
+              <canvas id="timelineChart"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card glass-panel">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Risk Score Distribution</h3>
+                <p class="card-subtitle">Event counts grouped across 0–100 risk buckets</p>
+              </div>
+              <span class="pill-subtle">Threshold ≥ 40</span>
+            </div>
+            <div class="chart-wrap tall">
+              <canvas id="riskChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Secondary Charts + Suspicious Feed Row -->
+        <div class="charts-grid-3">
+          <div class="chart-card glass-panel">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Login Status Breakdown</h3>
+                <p class="card-subtitle">Successful vs failed authentication attempts</p>
+              </div>
+            </div>
+            <div class="chart-wrap medium">
+              <canvas id="statusChart"></canvas>
+            </div>
+            <div class="status-legend" id="statusLegend"></div>
+          </div>
+
+          <div class="chart-card glass-panel">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Top Detection Signals</h3>
+                <p class="card-subtitle">Most frequently triggered explainable rules</p>
+              </div>
+            </div>
+            <div class="chart-wrap medium">
+              <canvas id="rulesChart"></canvas>
+            </div>
+          </div>
+
+          <div class="feed-card glass-panel">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Suspicious Activity Feed</h3>
+                <p class="card-subtitle">Highest-risk events awaiting triage</p>
+              </div>
+              <button class="link-btn" id="viewAllSuspiciousBtn">View all →</button>
+            </div>
+            <div class="suspicious-feed" id="suspiciousFeed">
+              <div class="empty-state-sm">Loading activity feed...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact Data Ingestion Bar -->
+        <div class="ingestion-strip glass-panel">
+          <div class="ingestion-copy">
+            <h3 class="card-title">Quick Data Ingestion</h3>
+            <p class="card-subtitle">Generate fresh synthetic attack logs or upload a CSV file to test anomaly scoring live.</p>
+          </div>
+          <div class="ingestion-actions">
+            <button class="btn btn-primary btn-sm" id="stripGenerateBtn">Generate Demo Logs</button>
+            <label class="btn btn-secondary btn-sm file-btn" for="quickCsvInput">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Upload CSV</span>
+            </label>
+            <input type="file" id="quickCsvInput" accept=".csv" hidden />
+            <a class="btn btn-ghost btn-sm" href="/api/sample-csv" download>Sample CSV</a>
+          </div>
+          <div class="progress-wrap hidden" id="quickUploadProgress">
+            <div class="progress-bar"><div class="progress-fill" id="quickProgressFill"></div></div>
+            <span class="progress-text" id="quickProgressText">Uploading...</span>
+          </div>
+        </div>
+
+        <!-- Recent Events Preview Table -->
+        <div class="table-card glass-panel">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Recent High-Risk &amp; Monitored Logins</h3>
+              <p class="card-subtitle">Click any row to inspect full risk score breakdown and account location history</p>
+            </div>
+            <button class="link-btn" id="goToEventsBtn">Open full monitor →</button>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Username</th>
+                  <th>Location</th>
+                  <th>IP Address</th>
+                  <th>Status</th>
+                  <th>Risk Score</th>
+                  <th>Severity</th>
+                  <th>Detection Reason</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="dashboardEventsBody">
+                <tr><td colspan="8" class="table-empty">Loading login events...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           VIEW 2: LOGIN EVENTS
+           ================================================================= -->
+      <section class="view" id="view-events" aria-label="Login Events Monitor">
+        <div class="section-banner glass-panel">
+          <div>
+            <h2 class="section-title">Login Events Monitor</h2>
+            <p class="section-desc">Search, filter, and sort every authentication event stored in SQLite. Click any record to open the forensic explanation drawer.</p>
+          </div>
+          <div class="banner-actions">
+            <button class="btn btn-secondary btn-sm" id="eventsRefreshBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              <span>Refresh</span>
+            </button>
+            <button class="btn btn-primary btn-sm" id="eventsToUploadBtn">Upload CSV</button>
+          </div>
+        </div>
+
+        <!-- Filters Toolbar -->
+        <div class="filters-bar glass-panel">
+          <div class="search-field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="eventsSearchInput" placeholder="Search username, IP, location, device, reason..." />
+          </div>
+
+          <select id="filterSeverity" class="select-control" aria-label="Filter by severity">
+            <option value="all">All Severities</option>
+            <option value="Critical">Critical (75–100)</option>
+            <option value="High">High (50–74)</option>
+            <option value="Medium">Medium (25–49)</option>
+            <option value="Low">Low (0–24)</option>
+          </select>
+
+          <select id="filterStatus" class="select-control" aria-label="Filter by login status">
+            <option value="all">All Statuses</option>
+            <option value="failed">Failed</option>
+            <option value="success">Success</option>
+          </select>
+
+          <select id="filterSource" class="select-control" aria-label="Filter by source">
+            <option value="all">All Sources</option>
+            <option value="synthetic">Synthetic</option>
+            <option value="csv_upload">CSV Upload</option>
+          </select>
+
+          <select id="filterLabel" class="select-control" aria-label="Filter by ground truth label">
+            <option value="all">All Labels</option>
+            <option value="labeled">Labeled Only</option>
+            <option value="unlabeled">Unlabeled Only</option>
+            <option value="known_anomaly">Known Anomaly (1)</option>
+            <option value="known_normal">Known Normal (0)</option>
+          </select>
+
+          <label class="toggle-chip">
+            <input type="checkbox" id="filterAnomaliesOnly" />
+            <span>Anomalies Only</span>
+          </label>
+        </div>
+
+        <!-- Full Table Card -->
+        <div class="table-card glass-panel">
+          <div class="table-meta-bar">
+            <span id="eventsCountLabel">Showing 0 of 0 events</span>
+            <div class="pagination-controls">
+              <button class="btn btn-ghost btn-sm" id="prevPageBtn" disabled>← Prev</button>
+              <span class="mono page-indicator" id="pageIndicator">Page 1 / 1</span>
+              <button class="btn btn-ghost btn-sm" id="nextPageBtn" disabled>Next →</button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table sortable" id="eventsTable">
+              <thead>
+                <tr>
+                  <th data-sort="username">Username <span class="sort-icon">↕</span></th>
+                  <th data-sort="location">Location <span class="sort-icon">↕</span></th>
+                  <th data-sort="ip_address">IP Address <span class="sort-icon">↕</span></th>
+                  <th data-sort="status">Status <span class="sort-icon">↕</span></th>
+                  <th data-sort="risk_score">Risk Score <span class="sort-icon">↕</span></th>
+                  <th data-sort="severity">Severity <span class="sort-icon">↕</span></th>
+                  <th>Detection Reason</th>
+                  <th data-sort="timestamp">Timestamp <span class="sort-icon">↓</span></th>
+                </tr>
+              </thead>
+              <tbody id="eventsTableBody">
+                <tr><td colspan="8" class="table-empty">Loading login events...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           VIEW 3: MODEL EVALUATION (FALSE-POSITIVE ANALYSIS)
+           ================================================================= -->
+      <section class="view" id="view-evaluation" aria-label="False-Positive Evaluation">
+        <div class="section-banner glass-panel">
+          <div>
+            <h2 class="section-title">False-Positive Evaluation</h2>
+            <p class="section-desc">Compare deterministic rule-based anomaly predictions against known synthetic ground-truth labels.</p>
+          </div>
+          <div class="banner-actions">
+            <span class="exclusion-badge" id="evalExcludedBadge">0 unlabeled excluded</span>
+            <button class="btn btn-secondary btn-sm" id="evalRefreshBtn">Recalculate</button>
+          </div>
+        </div>
+
+        <!-- Transparency Callout -->
+        <div class="notice-banner glass-panel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <div>
+            <strong>Evaluation Methodology &amp; Transparency:</strong>
+            <span id="evalMethodologyNote">Comparing rule-based heuristic scores against known labels only. Events without ground-truth labels are strictly excluded. No trained machine-learning model is claimed or used.</span>
+          </div>
+        </div>
+
+        <!-- Evaluation Metric Cards -->
+        <div class="eval-metrics-grid">
+          <article class="eval-card glass-panel">
+            <div class="eval-label">Precision</div>
+            <div class="eval-value cyan" id="metricPrecision">—</div>
+            <div class="eval-formula">TP / (TP + FP)</div>
+            <div class="eval-bar"><div class="eval-bar-fill cyan" id="barPrecision"></div></div>
+          </article>
+          <article class="eval-card glass-panel">
+            <div class="eval-label">Recall (Sensitivity)</div>
+            <div class="eval-value blue" id="metricRecall">—</div>
+            <div class="eval-formula">TP / (TP + FN)</div>
+            <div class="eval-bar"><div class="eval-bar-fill blue" id="barRecall"></div></div>
+          </article>
+          <article class="eval-card glass-panel">
+            <div class="eval-label">False Positive Rate</div>
+            <div class="eval-value orange" id="metricFpr">—</div>
+            <div class="eval-formula">FP / (FP + TN)</div>
+            <div class="eval-bar"><div class="eval-bar-fill orange" id="barFpr"></div></div>
+          </article>
+          <article class="eval-card glass-panel">
+            <div class="eval-label">Accuracy</div>
+            <div class="eval-value purple" id="metricAccuracy">—</div>
+            <div class="eval-formula">(TP + TN) / Evaluated</div>
+            <div class="eval-bar"><div class="eval-bar-fill purple" id="barAccuracy"></div></div>
+          </article>
+          <article class="eval-card glass-panel">
+            <div class="eval-label">F1 Score</div>
+            <div class="eval-value teal" id="metricF1">—</div>
+            <div class="eval-formula">2 × (P × R) / (P + R)</div>
+            <div class="eval-bar"><div class="eval-bar-fill teal" id="barF1"></div></div>
+          </article>
+        </div>
+
+        <!-- Confusion Matrix & Scenario Breakdown -->
+        <div class="eval-split-grid">
+          <div class="glass-panel matrix-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Confusion Matrix</h3>
+                <p class="card-subtitle">Evaluated strictly on <strong id="evalTotalLabeled">0</strong> labeled events (<strong id="evalExcludedCount">0</strong> unlabeled excluded)</p>
+              </div>
+              <span class="pill-subtle" id="evalThresholdPill">Threshold ≥ 40</span>
+            </div>
+
+            <div class="cm-wrapper">
+              <div class="cm-col-headers">
+                <div class="cm-corner">Actual \ Predicted</div>
+                <div class="cm-axis-label">Predicted Anomaly</div>
+                <div class="cm-axis-label">Predicted Normal</div>
+              </div>
+              <div class="cm-row">
+                <div class="cm-axis-label vertical">Actual Anomaly (1)</div>
+                <div class="cm-cell tp">
+                  <span class="cm-tag">TRUE POSITIVE (TP)</span>
+                  <span class="cm-count" id="cmTp">0</span>
+                  <span class="cm-desc">Suspicious logins caught</span>
+                </div>
+                <div class="cm-cell fn">
+                  <span class="cm-tag">FALSE NEGATIVE (FN)</span>
+                  <span class="cm-count" id="cmFn">0</span>
+                  <span class="cm-desc">Missed anomalies</span>
+                </div>
+              </div>
+              <div class="cm-row">
+                <div class="cm-axis-label vertical">Actual Normal (0)</div>
+                <div class="cm-cell fp">
+                  <span class="cm-tag">FALSE POSITIVE (FP)</span>
+                  <span class="cm-count" id="cmFp">0</span>
+                  <span class="cm-desc">Benign flagged as risk</span>
+                </div>
+                <div class="cm-cell tn">
+                  <span class="cm-tag">TRUE NEGATIVE (TN)</span>
+                  <span class="cm-count" id="cmTn">0</span>
+                  <span class="cm-desc">Normal logins cleared</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-panel scenario-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Detection Rate by Attack Scenario</h3>
+                <p class="card-subtitle">How well the heuristic rules catch each labeled threat pattern</p>
+              </div>
+            </div>
+            <div class="scenario-list" id="scenarioList">
+              <div class="empty-state-sm">No labeled attack scenarios available.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inspectable FP / FN Examples -->
+        <div class="charts-grid-2">
+          <div class="glass-panel eval-examples-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Sample False Positives</h3>
+                <p class="card-subtitle">Normal events (label = 0) scored ≥ threshold</p>
+              </div>
+            </div>
+            <div id="fpExamplesList" class="examples-list"></div>
+          </div>
+
+          <div class="glass-panel eval-examples-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Sample False Negatives</h3>
+                <p class="card-subtitle">Suspicious events (label = 1) scored below threshold</p>
+              </div>
+            </div>
+            <div id="fnExamplesList" class="examples-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           VIEW 4: UPLOAD LOGS & DATA MANAGEMENT
+           ================================================================= -->
+      <section class="view" id="view-upload" aria-label="Upload Logs and Synthetic Data">
+        <div class="section-banner glass-panel">
+          <div>
+            <h2 class="section-title">Upload Logs &amp; Data Ingestion</h2>
+            <p class="section-desc">Import custom CSV authentication logs, generate realistic synthetic datasets, or reset the local SQLite database.</p>
+          </div>
+          <div class="banner-actions">
+            <a class="btn btn-secondary btn-sm" href="/api/sample-csv" download>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Download Sample CSV</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="upload-grid">
+          <!-- CSV Upload Panel -->
+          <div class="glass-panel upload-panel">
+            <h3 class="card-title">Upload CSV Login Logs</h3>
+            <p class="card-subtitle">Files are validated on the FastAPI backend (max 10 MB, UTF-8 CSV). Every event is automatically scored in chronological order.</p>
+
+            <div class="upload-mode-row">
+              <span class="field-label">Import mode:</span>
+              <label class="radio-pill">
+                <input type="radio" name="uploadMode" value="append" checked />
+                <span>Append to existing logs</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="uploadMode" value="replace" />
+                <span>Replace existing logs</span>
+              </label>
+            </div>
+
+            <div class="drop-zone" id="dropZone" tabindex="0" role="button" aria-label="Drop CSV file or click to browse">
+              <div class="drop-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div class="drop-title">Drag &amp; drop your CSV file here</div>
+              <div class="drop-sub">or click to browse from your computer</div>
+              <div class="selected-file hidden" id="selectedFileBadge"></div>
+              <input type="file" id="csvFileInput" accept=".csv" hidden />
+            </div>
+
+            <div class="upload-actions-row">
+              <button class="btn btn-primary" id="uploadSubmitBtn" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload &amp; Analyze CSV</span>
+              </button>
+              <button class="btn btn-ghost" id="clearFileBtn" disabled>Clear Selection</button>
+            </div>
+
+            <div class="progress-wrap hidden" id="uploadProgressWrap">
+              <div class="progress-bar"><div class="progress-fill" id="uploadProgressFill"></div></div>
+              <span class="progress-text" id="uploadProgressText">0%</span>
+            </div>
+
+            <div class="upload-feedback hidden" id="uploadFeedback"></div>
+          </div>
+
+          <!-- Synthetic Generator & Format Guide -->
+          <div class="side-stack">
+            <div class="glass-panel gen-panel">
+              <h3 class="card-title">Synthetic Log Generator</h3>
+              <p class="card-subtitle">Generate realistic normal logins plus brute-force, credential stuffing, rapid location change, and off-hours scenarios.</p>
+
+              <div class="form-row">
+                <label class="field-label" for="genCountInput">Number of events (40–2000)</label>
+                <div class="range-group">
+                  <input type="range" id="genCountRange" min="40" max="1000" step="20" value="240" />
+                  <input type="number" id="genCountInput" class="input-control mono" min="40" max="2000" value="240" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <label class="field-label">Mode</label>
+                <div class="upload-mode-row compact">
+                  <label class="radio-pill">
+                    <input type="radio" name="genMode" value="replace" checked />
+                    <span>Replace dataset</span>
+                  </label>
+                  <label class="radio-pill">
+                    <input type="radio" name="genMode" value="append" />
+                    <span>Append</span>
+                  </label>
+                </div>
+              </div>
+
+              <label class="toggle-chip wide">
+                <input type="checkbox" id="genIncludeUnlabeled" checked />
+                <span>Include unlabeled events (~6%) to verify exclusion from evaluation</span>
+              </label>
+
+              <button class="btn btn-primary btn-block" id="generateCustomBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                <span>Generate &amp; Score Synthetic Logs</span>
+              </button>
+            </div>
+
+            <div class="glass-panel schema-panel">
+              <h3 class="card-title">Required CSV Format</h3>
+              <p class="card-subtitle">Column names are normalized automatically (common aliases accepted).</p>
+              <div class="code-box mono">username,ip_address,location,timestamp,status,device,is_anomaly_label
+aarav.sharma,103.21.58.14,"Bengaluru, IN",2026-12-18T08:15:00Z,success,Chrome 131 / Windows 11,0
+aarav.sharma,198.51.100.77,"Bucharest, RO",2026-12-18T14:42:00Z,failed,curl/8.6.0,1
+priya.nair,194.26.29.41,"Sofia, BG",2026-12-19T10:12:00Z,failed,Firefox 132 / Unknown Linux,</div>
+              <ul class="schema-notes">
+                <li><strong>status:</strong> <code>success</code> or <code>failed</code></li>
+                <li><strong>timestamp:</strong> ISO-8601 UTC or <code>YYYY-MM-DD HH:MM:SS</code></li>
+                <li><strong>is_anomaly_label:</strong> optional (<code>0</code>, <code>1</code>, or blank for unknown)</li>
+                <li>Locations with commas should be wrapped in double quotes.</li>
+              </ul>
+            </div>
+
+            <div class="glass-panel danger-panel">
+              <div>
+                <h3 class="card-title">Reset Local Database</h3>
+                <p class="card-subtitle">Permanently delete all login events from SQLite.</p>
+              </div>
+              <button class="btn btn-danger btn-sm" id="resetDbBtn">Reset Database</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <span>CyberSentinel · FOR04 – Cybercrime Log Anomaly Detector · HACKDAY 2.0</span>
+        <span>All demo logs are synthetic. Location alerts use account history &amp; time-delta checks (no geographic distance claimed).</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Forensic Event Detail Modal -->
+  <div class="modal-overlay hidden" id="eventModalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-panel glass-panel" id="eventModalPanel">
+      <div class="modal-header">
+        <div>
+          <div class="modal-eyebrow mono" id="modalEventUid">EVT-00000000</div>
+          <h3 class="modal-title" id="modalTitle">Event Forensic Breakdown</h3>
+        </div>
+        <button class="modal-close" id="modalCloseBtn" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody">
+        <div class="empty-state-sm">Loading forensic details...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div class="modal-overlay hidden" id="confirmModalOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-panel modal-sm glass-panel">
+      <div class="modal-header">
+        <h3 class="modal-title" id="confirmTitle">Confirm Database Reset</h3>
+        <button class="modal-close" id="confirmCloseBtn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-text">This will permanently delete all stored login records from the local SQLite database. You can generate new demo logs or upload a CSV anytime afterward.</p>
+        <div class="confirm-actions">
+          <button class="btn btn-ghost" id="confirmCancelBtn">Cancel</button>
+          <button class="btn btn-danger" id="confirmResetBtn">Yes, Delete All Events</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

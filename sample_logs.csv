@@ -1,0 +1,31 @@
+username,ip_address,location,timestamp,status,device,is_anomaly_label,attack_scenario
+aarav.sharma,103.21.58.14,"Bengaluru, IN",2026-12-18T08:15:00Z,success,Chrome 131 / Windows 11,0,normal
+priya.nair,49.36.128.42,"Mumbai, IN",2026-12-18T08:30:00Z,success,Safari 18 / macOS Sequoia,0,normal
+rohan.verma,122.161.50.19,"New Delhi, IN",2026-12-18T09:05:00Z,success,Edge 131 / Windows 11,0,normal
+ananya.patel,117.195.44.88,"Pune, IN",2026-12-18T09:20:00Z,success,Chrome 131 / Ubuntu 24.04,0,normal
+vikram.singh,106.51.72.103,"Chennai, IN",2026-12-18T09:40:00Z,success,Edge 131 / Windows 11,0,normal
+aarav.sharma,103.21.58.14,"Bengaluru, IN",2026-12-18T11:10:00Z,success,Chrome 131 / Windows 11,0,normal
+priya.nair,49.36.128.42,"Mumbai, IN",2026-12-18T12:00:00Z,failed,Safari 18 / macOS Sequoia,0,normal
+priya.nair,49.36.128.42,"Mumbai, IN",2026-12-18T12:01:30Z,success,Safari 18 / macOS Sequoia,0,normal
+rohan.verma,122.161.50.19,"New Delhi, IN",2026-12-18T13:15:00Z,success,Edge 131 / Windows 11,0,normal
+ananya.patel,117.195.44.88,"Pune, IN",2026-12-18T14:00:00Z,success,Chrome 131 / Ubuntu 24.04,0,normal
+vikram.singh,106.51.72.103,"Chennai, IN",2026-12-18T14:30:00Z,success,Edge 131 / Windows 11,0,normal
+aarav.sharma,198.51.100.77,"Bucharest, RO",2026-12-18T14:42:00Z,failed,curl/8.6.0,1,brute_force
+aarav.sharma,198.51.100.77,"Bucharest, RO",2026-12-18T14:43:15Z,failed,curl/8.6.0,1,brute_force
+aarav.sharma,198.51.100.77,"Bucharest, RO",2026-12-18T14:44:20Z,failed,curl/8.6.0,1,brute_force
+aarav.sharma,198.51.100.77,"Bucharest, RO",2026-12-18T14:45:40Z,failed,curl/8.6.0,1,brute_force
+aarav.sharma,198.51.100.77,"Bucharest, RO",2026-12-18T14:46:55Z,failed,curl/8.6.0,1,brute_force
+aarav.sharma,198.51.100.77,"Bucharest, RO",2026-12-18T14:48:10Z,success,curl/8.6.0,1,brute_force
+rohan.verma,122.161.50.19,"New Delhi, IN",2026-12-18T15:10:00Z,success,Edge 131 / Windows 11,0,normal
+rohan.verma,203.0.113.55,"Amsterdam, NL",2026-12-18T15:19:00Z,success,Tor Browser / Linux,1,rapid_location_change
+ananya.patel,185.220.101.9,"Frankfurt, DE",2026-12-19T02:14:00Z,success,Unknown Headless Chrome / Linux,1,off_hours_access
+vikram.singh,45.155.205.33,"Lagos, NG",2026-12-19T03:05:00Z,failed,Python-urllib/3.12,1,credential_stuffing
+priya.nair,45.155.205.33,"Lagos, NG",2026-12-19T03:06:30Z,failed,Python-urllib/3.12,1,credential_stuffing
+rohan.verma,45.155.205.33,"Lagos, NG",2026-12-19T03:08:00Z,failed,Python-urllib/3.12,1,credential_stuffing
+ananya.patel,45.155.205.33,"Lagos, NG",2026-12-19T03:09:40Z,failed,Python-urllib/3.12,1,credential_stuffing
+priya.nair,118.200.14.91,"Singapore, SG",2026-12-19T07:30:00Z,success,Safari 18 / MacBook Air M3,0,normal
+aarav.sharma,103.21.58.14,"Bengaluru, IN",2026-12-19T08:12:00Z,success,Chrome 131 / Windows 11,0,normal
+vikram.singh,106.51.72.103,"Chennai, IN",2026-12-19T09:00:00Z,success,Edge 131 / Windows 11,0,normal
+rohan.verma,122.161.50.19,"New Delhi, IN",2026-12-19T09:45:00Z,success,Edge 131 / Windows 11,,unlabeled_pending_review
+priya.nair,194.26.29.41,"Sofia, BG",2026-12-19T10:12:00Z,failed,Firefox 132 / Unknown Linux,,unlabeled_pending_review
+ananya.patel,117.195.44.88,"Pune, IN",2026-12-19T11:20:00Z,success,Chrome 131 / Ubuntu 24.04,,unlabeled_pending_review
